@@ -1,0 +1,12 @@
+{
+  "orb_commit": "c5d8a165e0b54b3d8f0ea1f36f1c7e97b6061ebe",
+  "orb_pipeline": "dcd2b5dc-7d42-43ef-bda2-e98e2adee92b",
+  "orb_job": 1528,
+  "orb_source_tree": "0a6eb6249aa51ea57d01147faebea9f9c324c894",
+  "role_repository": "ansible-roles-mamono210/epel",
+  "role_base": "747af654d2a2e05c1cfabce9c0b79b2a1eae3650",
+  "yaml_sha256": "5e7e2526398c7aca3c2a7054b86808b570acd55ba3bc9caddd755e7da37a4858",
+  "config_sha256": "75d24e16fdd7e1ad27748e6c77abba732dbf513c4a5c1dec58862a873ce9f69d",
+  "archive_sha256": "74903a1607f33d85b83ab7b6cadbd04567fda2c4a7a745e2dc553cdb9fa7b666",
+  "observer_sha256": "4c1712308fb2a50d6c8b64e1ac05e32bcb286d403fd77a6b31976efa67ec5c8c"
+}
