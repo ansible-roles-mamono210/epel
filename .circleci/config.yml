@@ -3,12 +3,12 @@ version: 2.1
 
 orbs:
   candidate:
-    # 111101f9cf9b8df0dc9c4e556a68abac115d4839 / pipeline 127 / pack 2188
+    # 5bcb8119e4072bc14290172bc944ee6a5e2a7bf4 / pipeline 138 / pack 2662
     # yamllint disable rule:indentation
-    # BEGIN packed candidate 5587
+    # BEGIN v3 injection
     version: 2.1
     description: |
-        Run Ansible lint against the working directory. Choose one of two paths: the default executor, whose pinned image already provides the tools, or the python executor with the install command, which installs a pinned tool set into an Orb-managed environment on a verified cimg/python image. Both paths support optional Ansible role installation and installation of Molecule requirements before linting.
+        Run Ansible lint at the root of a checked-out project. The default executor includes the tools. On the python executor, run install first. In 3.0.0, execute takes no arguments. It installs Molecule scenario requirements, runs ansible-lint and returns its exit code. Let lint resolve declared external roles and use namespace.role_name to refer to the checked-out role.
     display:
         home_url: https://circleci.com/developer/orbs/orb/orbss/ansible-lint
         source_url: https://github.com/circleci-orbs-mamono210/ansible-lint
@@ -16,17 +16,6 @@ orbs:
         execute:
             description: |
                 Execute Ansible lint
-            parameters:
-                molecule_playbook_test:
-                    default: false
-                    description: |
-                        Install roles from roles/requirements.yml before linting. Molecule requirements are installed independently of this flag.
-                    type: boolean
-                molecule_role_test:
-                    default: false
-                    description: |
-                        Install the current repository at CIRCLE_SHA1 as an Ansible role before linting. Molecule requirements are installed independently of this flag.
-                    type: boolean
             steps:
                 - run:
                     command: |
@@ -40,24 +29,12 @@ orbs:
                 - run:
                     command: |
                         #!/bin/bash
-                        if [ "$PARAM_MOLECULE_ROLE_TEST" = 1 ]; then
-                            ansible-galaxy install "git+${CIRCLE_REPOSITORY_URL},${CIRCLE_SHA1}"
-                        fi
 
-                        if [ "$PARAM_MOLECULE_PLAYBOOK_TEST" = 1 ]; then
-                            ansible-galaxy install -r roles/requirements.yml
-                        fi
-
-                        while IFS= read -r -d '' directory
-                        do
-                            if [[ $directory =~ molecule/.*/requirements.yml ]]; then
-                                ansible-galaxy install -r "$directory"
-                            fi
-                        done <  <(find molecule/* -maxdepth 1 -print0)
-                    environment:
-                        PARAM_MOLECULE_PLAYBOOK_TEST: << parameters.molecule_playbook_test >>
-                        PARAM_MOLECULE_ROLE_TEST: << parameters.molecule_role_test >>
-                    name: Install the role and dependent roles for Molecule tests
+                        for requirements in molecule/*/requirements.yml; do
+                            [[ -f "$requirements" ]] || continue
+                            ansible-galaxy install -r "$requirements"
+                        done
+                    name: Install Molecule scenario requirements
                 - run:
                     command: ansible-lint
                     name: Execute Ansible lint
@@ -662,11 +639,11 @@ orbs:
     examples:
         example:
             description: |
-                Lint the checked-out project on the default executor with both flags omitted. Use this form for a playbook with roles in roles/requirements.yml or a standalone role whose scenario uses its namespace.role_name. Use this example after orbss/ansible-lint@2.1.0 is published.
+                Lint the checkout on the default executor. Call execute without arguments. Declare external roles in roles/requirements.yml and use namespace.role_name when a scenario refers to the checked-out role.
             usage:
                 version: "2.1"
                 orbs:
-                    ansible-lint: orbss/ansible-lint@2.1.0
+                    ansible-lint: orbss/ansible-lint@3.0.0
                 jobs:
                     execute-ansible-lint:
                         executor: ansible-lint/default
@@ -679,11 +656,11 @@ orbs:
                             - execute-ansible-lint
         lint-with-install:
             description: |
-                Install the pinned tools on the python executor, then lint the checkout with both flags omitted. Use this form for a playbook with roles in roles/requirements.yml or a standalone role whose scenario uses its namespace.role_name. Use this example after orbss/ansible-lint@2.1.0 is published.
+                Install the pinned tools on the python executor, then call execute without arguments. Declare external roles in roles/requirements.yml and use namespace.role_name when a scenario refers to the checked-out role.
             usage:
                 version: "2.1"
                 orbs:
-                    ansible-lint: orbss/ansible-lint@2.1.0
+                    ansible-lint: orbss/ansible-lint@3.0.0
                 jobs:
                     lint-with-install:
                         executor: ansible-lint/python
@@ -696,91 +673,71 @@ orbs:
                         jobs:
                             - lint-with-install
 
-  # END packed candidate 5587
-  # yamllint enable rule:indentation
-  ansible-lint: orbss/ansible-lint@0.0.3
-  aws-cli: circleci/aws-cli@3.1.1
-  trailing-whitespace: orbss/trailing-whitespace@0.0.2
-  yamllint: orbss/yamllint@0.0.4
-
-parameters:
-  ansible_lint_executor_image:
-    type: string
-    default: ghcr.io/docker-images-mamono210/circleci-executors/ansible-lint:26.1.1-py3.14
-  ansible_lint_executor_resource_class:
-    type: enum
-    enum: [small, medium, medium+, large]
-    default: small
-  molecule_docker_executor_image:
-    type: string
-    default: ghcr.io/docker-images-mamono210/circleci-executors/molecule-docker:26.2.0-py3.14-ans13.4.0
-  molecule_machine_executor_image:
-    type: string
-    default: ubuntu-2204:2023.10.1
-  molecule_machine_executor_resource_class:
-    type: enum
-    enum: [medium, large, xlarge]
-    default: medium
-  trailing_whitespace_executor_image:
-    type: string
-    default: ghcr.io/docker-images-mamono210/circleci-executors/trailing-whitespace:py3.14-20260210
-  trailing_whitespace_executor_resource_class:
-    type: enum
-    enum: [small, medium, medium+, large]
-    default: small
-  yamllint_executor_image:
-    type: string
-    default: ghcr.io/docker-images-mamono210/circleci-executors/yamllint:1.38.0-py3.14
-  yamllint_executor_resource_class:
-    type: enum
-    enum: [small, medium, medium+, large]
-    default: small
+# END v3 injection
+# yamllint enable rule:indentation
 
 jobs:
-  short-default-omitted:
+  short-default-a:
     executor: candidate/default
     environment:
       SHORT_PIPELINE_ID: << pipeline.id >>
     steps:
       - checkout
       - run:
-          name: Record the clean input and attach observers
-          command: python3 .circleci/short-name/role.py prepare default omitted
+          name: Prepare the pinned epel input
+          command: python3 .circleci/short-name/role.py prepare default a
       - candidate/execute
       - run:
-          name: Remove job-local observers
-          when: always
           command: python3 .circleci/short-name/role.py cleanup
-      - run:
-          name: Require evidence of the real lint exit
           when: always
+      - run:
           command: python3 .circleci/short-name/role.py require-result
+          when: always
       - store_artifacts:
           path: /tmp/short-name-evidence
           destination: short-name
-  short-default-explicit:
+  short-default-b:
     executor: candidate/default
     environment:
       SHORT_PIPELINE_ID: << pipeline.id >>
     steps:
       - checkout
       - run:
-          name: Record the clean input and attach observers
-          command: python3 .circleci/short-name/role.py prepare default explicit
-      - candidate/execute:
-          molecule_role_test: true
+          name: Prepare the pinned epel input
+          command: python3 .circleci/short-name/role.py prepare default b
+      - candidate/execute
       - run:
-          name: Remove job-local observers
-          when: always
           command: python3 .circleci/short-name/role.py cleanup
-      - run:
-          name: Require evidence of the real lint exit
           when: always
+      - run:
           command: python3 .circleci/short-name/role.py require-result
+          when: always
       - store_artifacts:
           path: /tmp/short-name-evidence
           destination: short-name
-  short-python-omitted:
+  short-default-preinstall:
+    executor: candidate/default
+    environment:
+      SHORT_PIPELINE_ID: << pipeline.id >>
+    steps:
+      - checkout
+      - run:
+          name: Prepare the pinned epel input
+          command: python3 .circleci/short-name/role.py prepare default preinstall
+      - run:
+          name: Install the consumer commit separately
+          command: python3 .circleci/short-name/role.py preinstall
+      - candidate/execute
+      - run:
+          command: python3 .circleci/short-name/role.py cleanup
+          when: always
+      - run:
+          command: python3 .circleci/short-name/role.py require-result
+          when: always
+      - store_artifacts:
+          path: /tmp/short-name-evidence
+          destination: short-name
+  short-python-a:
     executor: candidate/python
     environment:
       SHORT_PIPELINE_ID: << pipeline.id >>
@@ -788,21 +745,19 @@ jobs:
       - checkout
       - candidate/install
       - run:
-          name: Record the clean input and attach observers
-          command: python3 .circleci/short-name/role.py prepare python omitted
+          name: Prepare the pinned epel input
+          command: python3 .circleci/short-name/role.py prepare python a
       - candidate/execute
       - run:
-          name: Remove job-local observers
-          when: always
           command: python3 .circleci/short-name/role.py cleanup
-      - run:
-          name: Require evidence of the real lint exit
           when: always
+      - run:
           command: python3 .circleci/short-name/role.py require-result
+          when: always
       - store_artifacts:
           path: /tmp/short-name-evidence
           destination: short-name
-  short-python-explicit:
+  short-python-b:
     executor: candidate/python
     environment:
       SHORT_PIPELINE_ID: << pipeline.id >>
@@ -810,127 +765,51 @@ jobs:
       - checkout
       - candidate/install
       - run:
-          name: Record the clean input and attach observers
-          command: python3 .circleci/short-name/role.py prepare python explicit
-      - candidate/execute:
-          molecule_role_test: true
+          name: Prepare the pinned epel input
+          command: python3 .circleci/short-name/role.py prepare python b
+      - candidate/execute
       - run:
-          name: Remove job-local observers
-          when: always
           command: python3 .circleci/short-name/role.py cleanup
-      - run:
-          name: Require evidence of the real lint exit
           when: always
+      - run:
           command: python3 .circleci/short-name/role.py require-result
+          when: always
       - store_artifacts:
           path: /tmp/short-name-evidence
           destination: short-name
-  ansible-lint:
-    executor:
-      name: ansible-lint/default
-      image: << pipeline.parameters.ansible_lint_executor_image >>
-      resource_class: << pipeline.parameters.ansible_lint_executor_resource_class >>
+  short-python-preinstall:
+    executor: candidate/python
+    environment:
+      SHORT_PIPELINE_ID: << pipeline.id >>
     steps:
       - checkout
-      - ansible-lint/execute:
-          molecule-role-test: true
-  molecule:
-    machine:
-      image: << pipeline.parameters.molecule_machine_executor_image >>
-      resource_class: << pipeline.parameters.molecule_machine_executor_resource_class >>
-    parameters:
-      checkout-path:
-        type: string
-      molecule-docker-executor-image:
-        type: string
-      molecule-test-image:
-        type: string
-    steps:
-      - checkout:
-          path: << parameters.checkout-path >>
-      - aws-cli/setup:
-          profile-name: default
-          role-arn: ${AWS_ROLE_ARN}
-          role-session-name: circleci_ansible-role_aws_s3_bootstrap
-          session-duration: '900'
+      - candidate/install
       - run:
-          name: Test with Molecule
-          command: |
-            sudo chmod 666 /var/run/docker.sock
-
-            cd << parameters.checkout-path >>
-
-            docker run --rm -it \
-            -e ANSIBLE_FORCE_COLOR=1 \
-            -e MOLECULE_IMAGE=<< parameters.molecule-test-image >> \
-            -v "$(pwd)":/tmp/$(basename "${PWD}"):ro \
-            -v /usr/bin/docker:/usr/bin/docker \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -w /tmp/$(basename "${PWD}") \
-            << parameters.molecule-docker-executor-image >> \
-            molecule test
+          name: Prepare the pinned epel input
+          command: python3 .circleci/short-name/role.py prepare python preinstall
       - run:
-          name: Show Ansible version
-          command: |
-            docker run --rm -it \
-            << parameters.molecule-docker-executor-image >> \
-            ansible --version \
-            | GREP_COLORS='mt=01;34' egrep --color=always '[[:digit:]]' \
-            | GREP_COLORS='mt=01;34' egrep --color=always '\.' \
-            | GREP_COLORS='mt=01;33' egrep --color=always 'ansible.* '
+          name: Install the consumer commit separately
+          command: python3 .circleci/short-name/role.py preinstall
+      - candidate/execute
       - run:
-          name: Show Molecule version
-          command: |
-            docker run --rm -it \
-            << parameters.molecule-docker-executor-image >> \
-            molecule --version
-  yamllint:
-    executor:
-      name: yamllint/default
-      image: << pipeline.parameters.yamllint_executor_image >>
-      resource_class: << pipeline.parameters.yamllint_executor_resource_class >>
-    steps:
-      - checkout
-      - yamllint/execute
-  trailing-whitespace:
-    executor:
-      name: trailing-whitespace/default
-      image: << pipeline.parameters.trailing_whitespace_executor_image >>
-      resource_class: << pipeline.parameters.trailing_whitespace_executor_resource_class >>
-    steps:
-      - checkout
-      - trailing-whitespace/execute
-
+          command: python3 .circleci/short-name/role.py cleanup
+          when: always
+      - run:
+          command: python3 .circleci/short-name/role.py require-result
+          when: always
+      - store_artifacts:
+          path: /tmp/short-name-evidence
+          destination: short-name
 workflows:
-  version: 2.1
-  short-name-5587:
+  short-name-v3:
     when:
-      equal: ["5587", << pipeline.git.branch >>]
+      equal:
+        - '5587'
+        - << pipeline.git.branch >>
     jobs:
-      - short-default-omitted
-      - short-default-explicit
-      - short-python-omitted
-      - short-python-explicit
-  build:
-    unless:
-      equal: ["5587", << pipeline.git.branch >>]
-    jobs:
-      - trailing-whitespace
-      - yamllint:
-          requires:
-            - trailing-whitespace
-      - ansible-lint:
-          requires:
-            - yamllint
-      - molecule:
-          context: aws-oidc
-          matrix:
-            parameters:
-              checkout-path:
-                - 'epel'
-              molecule-docker-executor-image:
-                - '<< pipeline.parameters.molecule_docker_executor_image >>'
-              molecule-test-image:
-                - 'ghcr.io/docker-images-mamono210/ansible-test/centos-stream9:latest'
-          requires:
-            - ansible-lint
+      - short-default-a
+      - short-default-b
+      - short-default-preinstall
+      - short-python-a
+      - short-python-b
+      - short-python-preinstall

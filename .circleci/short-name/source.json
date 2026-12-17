@@ -1,23 +1,38 @@
 {
-  "orb_commit": "111101f9cf9b8df0dc9c4e556a68abac115d4839",
-  "src_tree": "b33a91b65b639ab973c4796f4816ddc20b4a40b7",
-  "yaml_sha256": "1a53e9c87ab2143900a53134d1d11e5ea62b8c78fe9b43865c4b71e2c10a07ab",
-  "archive_sha256": "f02531a05ec6bf70444d98a74161c95bdfd984f12f4a894e0a736c390eb9554b",
-  "pack_workflow": "8af60241-317d-42ac-bf24-57238f603e44",
-  "pack_job": 2188,
-  "pack_job_url": "https://circleci.com/gh/circleci-orbs-mamono210/ansible-lint/2188",
-  "pipeline_id": "57821d7c-31f2-46c7-b57d-f378e52696c3",
-  "pipeline_number": 127,
+  "orb_commit": "5bcb8119e4072bc14290172bc944ee6a5e2a7bf4",
+  "src_tree": "60deb48d2d5f02ed694ababb90cd15b67ea293ec",
+  "yaml_sha256": "b225e96f2966e93090b5af4b77370d56bfaf0ee82ac64b6bc473604e14ccb18e",
+  "archive_sha256": "5e7c54519774b354acb411f02e10bba8c19c1c691b80b342adba3ceb1a7e9be7",
+  "pack_workflow": "0c7c2770-7630-4f4f-8e62-4c7ffc2886b6",
+  "pack_job": 2662,
+  "pack_job_url": "https://circleci.com/gh/circleci-orbs-mamono210/ansible-lint/2662",
+  "pipeline_id": "7b7ef000-d977-42b9-aec5-5c0c29f17d3d",
+  "pipeline_number": 138,
   "images": {
     "default": "ghcr.io/docker-images-mamono210/circleci-executors/ansible-lint@sha256:3dd0b103851b24ea8796af7126fff4340023a6288293030ae65b01f0446a9fdf",
     "python": "cimg/python@sha256:1e39aeaaf097598f60e55e42ee57289448a97dea346a9c8f53e3af70b50ac7db"
   },
-  "orb_repository": "circleci-orbs-mamono210/ansible-lint",
-  "epel_base": "747af654d2a2e05c1cfabce9c0b79b2a1eae3650",
-  "scripts": {
-    "role.py": "12e44d8a534ef9f8ccbb3e44553c0c229ef43a6b08eaa4fb344a644363741df0",
-    "observer.py": "78c61b4c763b4228b5d3394621d51a813172fc542aba3a639902cee236a4d6b7",
-    "probe.py": "d415aa30b113ee8dda2b04332c430e684962609d52456014c76e559822ec0df8"
+  "python": "3.14.10",
+  "versions": {
+    "ansible": "14.5.0",
+    "ansible-compat": "26.10.0",
+    "ansible-core": "2.21.5",
+    "ansible-lint": "26.10.1"
   },
-  "config_sha256": "908bb39b6ed766255ae30fe31c089caaff3f6a8d1ed94ed1ab8e048bd78ff705"
+  "target_release": "3.0.0",
+  "orb_repository": "circleci-orbs-mamono210/ansible-lint",
+  "config_base": "747af654d2a2e05c1cfabce9c0b79b2a1eae3650",
+  "config_base_sha256": "840d1d6047e0bdc1db052443be8c23fc91ff8a34077903b5d0d3dc15e3cfcebf",
+  "epel_base": "f8a2fbeb5843df6532f6d9eed2c45b2c94854c3d",
+  "observer_commit": "35a3025243b03c2e90c92403557104c7f2b60da1",
+  "purpose": "injection",
+  "caller_sha256": "fee25299973b785507e49eb505c45f417cb67a26155f79d3a533318b46bac8a5",
+  "continued_source_sha256": "a1affbf432a48ece463279fc9358d85ce088f2078afdaaee7c0872c658cde39f",
+  "scripts": {
+    "role.py": "bad8e06755c941a4065177176ca0cc9b78ca458cf7b70863a467a4c1efdad1e7",
+    "observer.py": "9207c5c6cff711c3b65307aa86427165d64deb69f4fe620cfcb90621080ba6a9",
+    "probe.py": "dd192ec32d92c037fd474aa5f823d4f89832c11a5c703c850edcb55a5148ae85",
+    "inputs.py": "df52572dc675d402e3e38cd4a1a69fb968cb72ffd2c601f1293fe09c211d147d"
+  },
+  "config_sha256": "eadbf91cbb2dd658a051c5ee7d9bd2f4c92d6d52d3a71ffac642c9537bfdc232"
 }
