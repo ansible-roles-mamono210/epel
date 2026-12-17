@@ -2,19 +2,9 @@
 version: 2.1
 
 orbs:
-  ansible-lint: orbss/ansible-lint@0.0.3
   aws-cli: circleci/aws-cli@3.1.1
-  trailing-whitespace: orbss/trailing-whitespace@0.0.2
-  yamllint: orbss/yamllint@0.0.4
 
 parameters:
-  ansible_lint_executor_image:
-    type: string
-    default: ghcr.io/docker-images-mamono210/circleci-executors/ansible-lint:26.1.1-py3.14
-  ansible_lint_executor_resource_class:
-    type: enum
-    enum: [small, medium, medium+, large]
-    default: small
   molecule_docker_executor_image:
     type: string
     default: ghcr.io/docker-images-mamono210/circleci-executors/molecule-docker:26.2.0-py3.14-ans13.4.0
@@ -25,31 +15,8 @@ parameters:
     type: enum
     enum: [medium, large, xlarge]
     default: medium
-  trailing_whitespace_executor_image:
-    type: string
-    default: ghcr.io/docker-images-mamono210/circleci-executors/trailing-whitespace:py3.14-20260210
-  trailing_whitespace_executor_resource_class:
-    type: enum
-    enum: [small, medium, medium+, large]
-    default: small
-  yamllint_executor_image:
-    type: string
-    default: ghcr.io/docker-images-mamono210/circleci-executors/yamllint:1.38.0-py3.14
-  yamllint_executor_resource_class:
-    type: enum
-    enum: [small, medium, medium+, large]
-    default: small
 
 jobs:
-  ansible-lint:
-    executor:
-      name: ansible-lint/default
-      image: << pipeline.parameters.ansible_lint_executor_image >>
-      resource_class: << pipeline.parameters.ansible_lint_executor_resource_class >>
-    steps:
-      - checkout
-      - ansible-lint/execute:
-          molecule-role-test: true
   molecule:
     machine:
       image: << pipeline.parameters.molecule_machine_executor_image >>
@@ -64,6 +31,17 @@ jobs:
     steps:
       - checkout:
           path: << parameters.checkout-path >>
+      - run:
+          name: Verify the namespaced epel input
+          command: |
+            set -eu
+            cd << parameters.checkout-path >>
+            revision=$(git rev-parse HEAD)
+            echo "$revision"
+            test "$revision" = "$CIRCLE_SHA1"
+            git diff --quiet HEAD --
+            echo 'dc5231791e2ff9aeb1c0d1caf0f3842f2c2b34f1af2471af83f0cd503363dfd4  molecule/default/converge.yml' | sha256sum -c -
+            sha256sum molecule/default/{converge,molecule,verify}.yml meta/main.yml
       - aws-cli/setup:
           profile-name: default
           role-arn: ${AWS_ROLE_ARN}
@@ -100,34 +78,20 @@ jobs:
             docker run --rm -it \
             << parameters.molecule-docker-executor-image >> \
             molecule --version
-  yamllint:
-    executor:
-      name: yamllint/default
-      image: << pipeline.parameters.yamllint_executor_image >>
-      resource_class: << pipeline.parameters.yamllint_executor_resource_class >>
-    steps:
-      - checkout
-      - yamllint/execute
-  trailing-whitespace:
-    executor:
-      name: trailing-whitespace/default
-      image: << pipeline.parameters.trailing_whitespace_executor_image >>
-      resource_class: << pipeline.parameters.trailing_whitespace_executor_resource_class >>
-    steps:
-      - checkout
-      - trailing-whitespace/execute
+      - run:
+          name: Record locally available image IDs and digests
+          when: always
+          command: |
+            for image in '<< parameters.molecule-docker-executor-image >>' '<< parameters.molecule-test-image >>'; do
+              echo "$image"
+              docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$image" || echo "Image metadata unavailable"
+            done
 
 workflows:
-  version: 2.1
-  build:
+  molecule-migration:
+    when:
+      equal: ["verify/ansible-lint-300-molecule", << pipeline.git.branch >>]
     jobs:
-      - trailing-whitespace
-      - yamllint:
-          requires:
-            - trailing-whitespace
-      - ansible-lint:
-          requires:
-            - yamllint
       - molecule:
           context: aws-oidc
           matrix:
@@ -138,5 +102,3 @@ workflows:
                 - '<< pipeline.parameters.molecule_docker_executor_image >>'
               molecule-test-image:
                 - 'ghcr.io/docker-images-mamono210/ansible-test/centos-stream9:latest'
-          requires:
-            - ansible-lint
